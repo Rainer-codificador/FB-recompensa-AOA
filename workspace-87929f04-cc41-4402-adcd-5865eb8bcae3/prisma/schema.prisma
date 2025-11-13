@@ -1,0 +1,84 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String   @id @default(cuid())
+  phone               String?  @unique
+  email               String?  @unique
+  passwordHash        String
+  name                String?
+  currentBalance      Float    @default(0)
+  totalEarned         Float    @default(0)
+  totalWithdrawn      Float    @default(0)
+  lastWithdrawalDate  DateTime?
+  lastAnswerDate      DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  withdrawalRequests  WithdrawalRequest[]
+  dailyAnswers        DailyAnswer[]
+  
+  @@map("users")
+}
+
+model DailyQuestion {
+  id          String   @id @default(cuid())
+  question    String
+  options     String   // JSON string with options
+  correctAnswer Int
+  category    String
+  points      Int      @default(20000)
+  isActive    Boolean  @default(true)
+  date        DateTime @default(now())
+  
+  dailyAnswers DailyAnswer[]
+  
+  @@map("daily_questions")
+}
+
+model DailyAnswer {
+  id          String   @id @default(cuid())
+  userId      String
+  questionId  String
+  answer      Int
+  isCorrect   Boolean
+  pointsEarned Int
+  answeredAt  DateTime @default(now())
+  
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question    DailyQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, questionId])
+  @@map("daily_answers")
+}
+
+model WithdrawalRequest {
+  id            String    @id @default(cuid())
+  userId        String
+  bankName      String
+  accountNumber String
+  accountHolder String
+  nifNumber     String
+  amount        Float
+  fee           Float     @default(0)
+  status        String    @default("pending") // pending, processing, completed, rejected
+  requestDate   DateTime  @default(now())
+  processedDate DateTime?
+  adminNotes    String?
+  
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("withdrawal_requests")
+}
